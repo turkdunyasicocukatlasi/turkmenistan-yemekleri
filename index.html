@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Türkmenistan Yemekleri</title>
+  <style>
+    :root {
+      --turquoise: #006b68;
+      --deep: #003f3d;
+      --cream: #fff2d0;
+      --copper: #b85e25;
+      --dish-size: clamp(138px, 14.3vw, 242px);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%; margin: 0; overflow: hidden;
+      background: #002f2e; color: var(--cream);
+      font-family: "Trebuchet MS", Arial, sans-serif; user-select: none;
+    }
+    button { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    button:focus-visible { outline: 4px solid #f2a55f; outline-offset: 4px; border-radius: 12px; }
+    .app {
+      position: relative; width: 100vw; height: 100vh; min-width: 320px; min-height: 480px;
+      overflow: hidden;
+      background: #24120e url("turkmen-yemekleri-sofra-icin-optimize/turkmen-sofrasi-arka-plan-genis-2240x1080.png") center / cover no-repeat;
+    }
+    .app::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background: radial-gradient(circle at 50% 52%, transparent 32%, rgba(0,25,24,.22) 100%);
+    }
+    .screen { position: absolute; inset: 0; z-index: 2; display: none; }
+    .screen.is-active { display: block; }
+    .intro.is-active { display: grid; place-items: center; }
+    .intro::before { content: ""; position: absolute; inset: 0; background: transparent; }
+    .intro-video {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #002f2e;
+    }
+    .intro-shade {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: rgba(0,0,0,.36);
+      pointer-events: none;
+      transition: background .22s ease, opacity .22s ease;
+    }
+    .intro.is-video-playing .intro-shade { background: rgba(0,0,0,.08); }
+    .intro.is-video-ready .intro-shade { background: rgba(0,0,0,.52); }
+    .intro-video-play {
+      position: relative;
+      grid-area: 1 / 1;
+      z-index: 3;
+      display: grid;
+      place-items: center;
+      width: clamp(96px, 11vw, 150px);
+      aspect-ratio: 1;
+      border: 4px solid #ffdca4;
+      border-radius: 50%;
+      background: linear-gradient(#dc7b36,#9b421c);
+      box-shadow: 0 8px 0 #54210e, 0 18px 32px rgba(0,0,0,.42);
+      animation: pulse 1.35s ease-in-out infinite;
+      transition: transform .16s ease, filter .16s ease;
+    }
+    .intro-video-play::before {
+      content: "";
+      width: 0;
+      height: 0;
+      margin-left: 9%;
+      border-top: clamp(20px, 2.4vw, 32px) solid transparent;
+      border-bottom: clamp(20px, 2.4vw, 32px) solid transparent;
+      border-left: clamp(31px, 3.6vw, 48px) solid #fff2d0;
+      filter: drop-shadow(0 3px 3px rgba(0,0,0,.28));
+    }
+    .intro-video-play:hover { animation-play-state: paused; filter: brightness(1.12); transform: scale(1.08); }
+    .skip-intro-button {
+      position: absolute;
+      right: clamp(16px,3vw,42px);
+      bottom: clamp(16px,3vw,34px);
+      z-index: 4;
+      padding: 12px 18px 13px;
+      border: 2px solid #ffdca4;
+      border-radius: 10px;
+      background: rgba(0,63,61,.86);
+      color: #fff2d0;
+      font-weight: 900;
+      font-size: clamp(15px,1.25vw,20px);
+      text-shadow: 0 2px 5px rgba(0,0,0,.72);
+      box-shadow: 0 12px 26px rgba(0,0,0,.38);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease, transform .16s ease, filter .16s ease;
+    }
+    .skip-intro-button:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .intro.is-video-playing .skip-intro-button { opacity: 1; pointer-events: auto; }
+    .intro.is-video-playing .intro-video-play,
+    .intro.is-video-ready .intro-video-play { opacity: 0; pointer-events: none; }
+    .intro-card-image {
+      position: relative;
+      grid-area: 1 / 1;
+      z-index: 2;
+      width: min(980px, 92vw, calc(90vh * 1.5));
+      aspect-ratio: 3 / 2;
+      filter: drop-shadow(0 28px 48px rgba(0,0,0,.5));
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px) scale(.98);
+      transition: opacity .24s ease, transform .24s ease;
+    }
+    .intro.is-video-ready .intro-card-image {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    .intro-card-image > img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .start-hotspot {
+      position: absolute;
+      left: 33.8%;
+      top: 67.7%;
+      width: 37.2%;
+      height: 14.2%;
+      border-radius: 22%;
+      transition: transform .16s ease, filter .16s ease;
+    }
+    .start-hotspot:hover { transform: scale(1.035); filter: brightness(1.08); }
+    .start-hotspot:focus-visible {
+      outline: 4px solid #fff2d0;
+      outline-offset: 4px;
+      border-radius: 22%;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .intro-card {
+      position: relative; width: min(820px, 88vw); padding: clamp(32px, 7vw, 80px);
+      text-align: center; border: clamp(5px, .7vw, 10px) double #c7662e; border-radius: 40px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255,255,255,.68), transparent 48%),
+        linear-gradient(135deg, #fff4d8, #f5dfb8);
+      color: #00635f;
+      box-shadow:
+        0 0 0 clamp(8px,1vw,14px) rgba(0,91,87,.96),
+        0 0 0 clamp(11px,1.35vw,19px) #c7662e,
+        0 30px 80px rgba(0,0,0,.5);
+      overflow: hidden;
+    }
+    .intro-card::before, .intro-card::after {
+      content: ""; position: absolute; z-index: 0; width: clamp(120px,16vw,180px); height: clamp(120px,16vw,180px);
+      background-image: url("turkmen-yemek-kartlari-zip-gorselleriyle/01-cekdirme.png");
+      background-size: clamp(820px,86vw,980px) auto;
+      background-repeat: no-repeat;
+      pointer-events: none;
+    }
+    .intro-card::before { right: -4px; top: -4px; background-position: right top; }
+    .intro-card::after { left: -4px; bottom: -4px; background-position: left bottom; }
+    .intro-card > * { position: relative; z-index: 1; }
+    .intro-motif {
+      margin: 8px auto 14px; color: #b85e25; font-size: clamp(18px,2.6vw,34px);
+      letter-spacing: clamp(5px,1vw,14px); text-shadow: 0 1px #ffe5b2;
+    }
+    .intro-motif.bottom { margin: 22px auto 0; transform: rotate(180deg); }
+    h1 { margin: 0; color: #00635f; font: 800 clamp(42px,7vw,92px)/1.05 Georgia,serif; text-shadow: 0 4px 0 #d27a3a, 0 9px 20px rgba(78,39,18,.22); }
+    .intro-subtitle { margin: 18px 0 30px; font-size: clamp(18px,2vw,28px); }
+    .start-button {
+      padding: 16px 45px; border: 4px solid #ffdca4; border-radius: 999px;
+      background: linear-gradient(#dc7b36,#9b421c); font-size: clamp(22px,2.3vw,34px); font-weight: 900;
+      box-shadow: 0 8px 0 #54210e, 0 15px 28px rgba(0,0,0,.4); animation: pulse 1.35s ease-in-out infinite;
+    }
+    .start-button:hover { animation-play-state: paused; filter: brightness(1.12); transform: scale(1.06); }
+    @keyframes pulse { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.12); } }
+    .game { z-index: 3; }
+    .instruction {
+      position: absolute; top: 2.2vh; left: 50%; z-index: 7; transform: translateX(-50%);
+      width: min(760px, calc(100vw - 420px)); padding: 8px 16px; text-align: center;
+      border: 2px solid rgba(220,126,61,.8); border-radius: 999px; background: rgba(0,63,61,.82);
+      font-weight: 700; font-size: clamp(13px,1.15vw,19px); box-shadow: 0 8px 20px rgba(0,0,0,.3);
+    }
+    .top-actions { position: absolute; top: 15px; right: 18px; z-index: 11; display: grid; gap: 12px; }
+    .image-button { width: clamp(68px,7.5vw,118px); transition: transform .16s, filter .16s; }
+    .image-button img, .menu-button img, .close-button img { width: 100%; height: auto; display: block; object-fit: contain; }
+    .image-button:hover, .menu-button:hover, .close-button:hover, .menu-card:hover { transform: scale(1.05); filter: brightness(1.08); }
+    .menu-button {
+      position: absolute; left: 20px; top: 20px; z-index: 10; width: clamp(120px,15vw,240px);
+      transition: transform .16s, filter .16s; filter: drop-shadow(0 10px 12px rgba(0,0,0,.36));
+    }
+    .finish-game-control {
+      position: absolute; left: clamp(12px,2vw,30px); bottom: clamp(12px,2vh,26px); z-index: 10;
+      width: clamp(132px,13vw,220px); transition: transform .16s, filter .16s;
+      filter: drop-shadow(0 10px 12px rgba(0,0,0,.4));
+    }
+    .finish-game-control img { display: block; width: 100%; height: auto; object-fit: contain; }
+    .finish-game-control:hover { transform: translateY(-3px) scale(1.04); filter: brightness(1.08) drop-shadow(0 10px 12px rgba(0,0,0,.4)); }
+    .table-zone {
+      position: absolute; left: 50%; top: 50%; width: min(72vw,1220px); height: min(32vw,450px);
+      transform: translate(-50%,-48%); z-index: 4; pointer-events: none;
+    }
+    .served-dish {
+      position: absolute; left: var(--x); top: var(--y); width: calc(var(--dish-size) * var(--scale,1));
+      aspect-ratio: 280/240; transform: translate(-50%,-50%); pointer-events: auto;
+      filter: drop-shadow(0 15px 11px rgba(0,0,0,.42)); animation: serve .48s cubic-bezier(.18,.89,.28,1.2) both;
+    }
+    .served-dish img { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .served-dish:hover { filter: brightness(1.1) drop-shadow(0 15px 11px rgba(0,0,0,.42)); transform: translate(-50%,-50%) scale(1.06); }
+    @keyframes serve { from { opacity: 0; transform: translate(-50%,-90%) scale(.3) rotate(-7deg); } to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
+    .progress {
+      position: absolute; left: 50%; bottom: 18px; z-index: 9; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 8px; padding: 9px 16px; border: 2px solid #cb6e34;
+      border-radius: 999px; background: rgba(0,62,60,.9); font-weight: 900; box-shadow: 0 8px 20px rgba(0,0,0,.35);
+    }
+    .capacity-message {
+      position: absolute; left: 50%; bottom: 72px; z-index: 15; display: none;
+      transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px);
+      padding: 11px 18px; border: 2px solid #ffd69d; border-radius: 999px;
+      background: rgba(0,82,79,.96); color: #fff2d0; font-weight: 900; text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,.38);
+    }
+    .capacity-message.show { display: block; animation: fade .2s both; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.28); }
+    .dot.filled { background: #ef9b51; box-shadow: 0 0 9px #ffb26c; }
+    .overlay {
+      position: absolute; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center;
+      padding: clamp(20px,4vw,68px); background: rgba(0,24,23,.78); backdrop-filter: blur(4px);
+    }
+    .overlay.is-open { display: flex; animation: fade .25s both; }
+    @keyframes fade { from { opacity: 0; } }
+    #menuOverlay { padding: 1.5vw; }
+    .menu-panel {
+      position: relative; width: 96vw; height: 94vh; max-height: none;
+      padding: 86px 25px 18px; overflow: auto;
+      border: 4px solid #bd632d; border-radius: 28px; background: #006360;
+      box-shadow: 0 25px 70px rgba(0,0,0,.55);
+    }
+    .menu-panel h2 { position: absolute; top: 17px; left: 35px; margin: 0; font: 800 clamp(24px,3vw,40px) Georgia,serif; }
+    .close-button { position: absolute; right: 13px; top: 12px; width: clamp(42px,5vw,70px); z-index: 4; transition: transform .16s,filter .16s; }
+    .food-grid {
+      display: grid; grid-template-columns: repeat(4,minmax(0,330px));
+      justify-content: space-evenly; gap: 12px;
+    }
+    .menu-card { position: relative; width: 100%; transition: transform .16s,filter .16s; border-radius: 12px; overflow: hidden; }
+    .menu-card img {
+      display: block; width: 101.1%; max-width: none; height: auto;
+      transform: translateX(-1.1%);
+    }
+    .menu-card:nth-child(9) { grid-column: 2; }
+    .menu-card:nth-child(10) { grid-column: 3; }
+    .menu-card.served { filter: grayscale(.6) brightness(.65); cursor: default; }
+    .ribbon { display: none; position: absolute; inset: auto 0 10% 0; padding: 7px; background: rgba(0,75,72,.92); font-weight: 900; }
+    .menu-card.served .ribbon { display: block; }
+    .detail-wrap { position: relative; width: min(1450px,94vw); max-height: 90vh; display: grid; grid-template-columns: minmax(0,1fr) minmax(230px,34%); align-items: center; gap: 18px; }
+    .detail-card { display: block; width: 100%; max-height: 85vh; object-fit: contain; filter: drop-shadow(0 22px 35px rgba(0,0,0,.45)); }
+    .detail-dish { width: 100%; max-height: 62vh; object-fit: contain; filter: drop-shadow(0 22px 22px rgba(0,0,0,.5)); animation: float 3s ease-in-out infinite; }
+    @keyframes float { 50% { transform: translateY(-10px); } }
+    .detail-actions { position: absolute; right: 0; bottom: 0; display: flex; gap: 10px; align-items: center; }
+    .remove-button, .again-button, .finish-button {
+      padding: 12px 20px; border: 3px solid #ffd69d; border-radius: 999px; background: #a94721;
+      color: #fff5db; font-weight: 900; box-shadow: 0 8px 18px rgba(0,0,0,.35);
+    }
+    .finish-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 24px; }
+    .finish-button.secondary { background: #00706c; }
+    .detail-close { top: -8px; right: -8px; }
+    .finish-card { text-align: center; width: min(650px,90vw); padding: 45px 30px; border: 5px double #e18a49; border-radius: 30px; background: #006360; box-shadow: 0 24px 70px #001c1b; }
+    .finish-card h2 { font: 800 clamp(30px,5vw,58px) Georgia,serif; margin: 0 0 20px; }
+    @media (max-width: 900px) {
+      .instruction { width: calc(100vw - 300px); }
+      .menu-panel { overflow: auto; }
+      .food-grid { height: auto; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: none; }
+      .menu-card:nth-child(9), .menu-card:nth-child(10) { grid-column: auto; }
+      .detail-wrap { grid-template-columns: 1fr; }
+      .detail-dish { display: none; }
+      .detail-actions { position: static; justify-content: center; margin-top: 8px; }
+      .table-zone { width: 82vw; height: min(42vw,450px); transform: translate(-50%,-46%); }
+    }
+    @media (max-width: 620px) {
+      .instruction { top: 105px; width: calc(100vw - 24px); border-radius: 14px; }
+      .menu-button { width: 105px; }
+      .image-button { width: 62px; }
+      .table-zone { width: 92vw; height: min(58vw,390px); transform: translate(-50%,-34%); }
+      :root { --dish-size: clamp(81px,23.1vw,130px); }
+      .progress { bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <section class="screen intro is-active" id="intro">
+      <video class="intro-video" id="introVideo" src="intro.mp4" preload="auto" playsinline></video>
+      <div class="intro-shade" aria-hidden="true"></div>
+      <button class="intro-video-play" id="introVideoPlayButton" type="button" aria-label="Tanıtımı oynat"></button>
+      <div class="intro-card-image">
+        <img src="turkmen-oyun-butonlari/turkmenistan-giris-karti.png" alt="Türkmenistan Yemekleri — Geleneksel Türkmen sofrasını birlikte hazırlayalım.">
+        <button class="start-hotspot" id="startButton" type="button" aria-label="Oyunu başlat"><span class="sr-only">BAŞLA</span></button>
+      </div>
+      <button class="skip-intro-button" id="skipIntroButton" type="button">Tanıtımı Geç</button>
+    </section>
+
+    <section class="screen game" id="game">
+      <p class="instruction">Menüye tıklayarak yemek seçin; sofradaki yemeğe tıklayarak ayrıntılarını görün veya kaldırın.</p>
+      <button class="menu-button" id="menuButton" type="button" aria-label="Yemek menüsünü aç"><img src="turkmen-oyun-butonlari/menu-butonu.png" alt="MENÜ"></button>
+      <button class="finish-game-control" id="finishGameButton" type="button" aria-label="Oyunu bitir"><img src="turkmen-oyun-butonlari/oyunu-bitir-butonu.png" alt="OYUNU BİTİR"></button>
+      <div class="top-actions">
+        <button class="image-button" id="homeButton" type="button" aria-label="Ana sayfaya dön"><img src="turkmen-oyun-butonlari/ana-sayfa-butonu.png" alt="ANA SAYFA"></button>
+        <button class="image-button" id="fullscreenButton" type="button" aria-label="Tam ekranı aç veya kapat"><img src="turkmen-oyun-butonlari/ekrani-kapla-butonu.png" alt="EKRANI KAPLA"></button>
+        <button class="image-button" id="musicButton" type="button" aria-label="Fon müziğini kapat" onclick="window.toggleTurkmenMusic(event)"><img id="musicButtonImage" src="turkmen-oyun-butonlari/muzik-ac-butonu.png" alt="Müzik açık"></button>
+      </div>
+      <div class="table-zone" id="tableZone" aria-label="Türkmen sofrası"></div>
+      <div class="progress" id="progress" aria-live="polite"></div>
+      <div class="capacity-message" id="capacityMessage" role="status">Yeni yemek eklemek için sofradan bir tabağı kaldırın.</div>
+    </section>
+
+    <section class="overlay" id="menuOverlay" aria-hidden="true">
+      <div class="menu-panel" role="dialog" aria-modal="true" aria-label="Yemek menüsü">
+        <h2>Türkmen Yemekleri</h2>
+        <button class="close-button" id="closeMenu" type="button" aria-label="Menüyü kapat"><img src="turkmen-oyun-butonlari/iptal-seffaf-v2.png" alt="Kapat"></button>
+        <div class="food-grid" id="foodGrid"></div>
+      </div>
+    </section>
+
+    <section class="overlay" id="detailOverlay" aria-hidden="true">
+      <div class="detail-wrap" role="dialog" aria-modal="true" aria-label="Yemek ayrıntısı">
+        <button class="close-button detail-close" id="closeDetail" type="button" aria-label="Ayrıntıyı kapat"><img src="turkmen-oyun-butonlari/iptal-seffaf-v2.png" alt="Kapat"></button>
+        <img class="detail-card" id="detailCard" alt="">
+        <img class="detail-dish" id="detailDish" alt="">
+        <div class="detail-actions"><button class="remove-button" id="removeButton" type="button">Sofradan Kaldır</button></div>
+      </div>
+    </section>
+
+  </main>
+
+  <audio id="music" src="seslendirme/fon.mp3" data-source="seslendirme/fon.mp3" preload="auto" loop></audio>
+  <audio id="instructionAudio" src="seslendirme/yönerge.mp3" preload="auto"></audio>
+
+  <script>
+    "use strict";
+    const foods = [
+      { id:"cekdirme", name:"Çekdirme", farImage:"02-sofra-icin-optimize/cekdirme-1.yemek-karsi.png", frontImage:"02-sofra-icin-optimize/cekdirme-1.yemek-onde.png", topImage:"02-sofra-icin-optimize/cekdirme-1.yemek-ustten.png", menuCard:"turkmen-yemek-kartlari-zip-gorselleriyle/01-cekdirme.png", detailCard:"turkmen-yemek-kartlari-/01-cekdirme.png", narration:"seslendirme/çektirme.mp3" },
+      { id:"yshtykma", name:"Yshtykma", farImage:"02-sofra-icin-optimize/yshtykma-2.yemek-karsi.png", frontImage:"02-sofra-icin-optimize/yshtykma-2-önde.png", topImage:"02-sofra-icin-optimize/yshtykma-3-ustten.png", menuCard:"turkmen-yemek-kartlari-zip-gorselleriyle/02-yshtykma.png", detailCard:"turkmen-yemek-kartlari-/02-yshtykma.png", narration:"seslendirme/Yshtykma.mp3" },
+      { id:"corba", name:"Çorba", farImage:"02-sofra-icin-optimize/corba-1-.yemek-karsi.png", frontImage:"02-sofra-icin-optimize/corba-2önde.png", topImage:"02-sofra-icin-optimize/corba-3-ustten.png", menuCard:"turkmen-yemek-kartlari-zip-gorselleriyle/03-corba.png", detailCard:"turkmen-yemek-kartlari-/03-corba.png", narration:"seslendirme/çorba.mp3" },
+      { id:"balikli-yanahli-as", name:"Balıklı Yanahlı Aş", farImage:"02-sofra-icin-optimize/balikli-yanahli-as-1-karşı.png", frontImage:"02-sofra-icin-optimize/balikli-yanahli-as-2-önde.png", topImage:"02-sofra-icin-optimize/balikli-yanahli-as-3-ustten.png", menuCard:"turkmen-yemek-kartlari-zip-gorselleriyle/04-balikli-yanahli-as.png", detailCard:"turkmen-yemek-kartlari-/04-balikli-yanahli-as.png", narration:"seslendirme/Balıklı Yanahlı Aş.mp3" },
+      { id:"sakman", name:"Sakman", farImage:"02-sofra-icin-optimize/sakman-1-karşı.png", frontImage:"02-sofra-icin-optimize/sakman-2-önde.png", topImage:"02-sofra-icin-optimize/sakman-3-ustten.png", menuCard:"turkmen-yemek-kartlari-zip-gorselleriyle/05-sakman.png", detailCard:"turkmen-yemek-kartlari-/05-sakman.png", narration:"seslendirme/sakman.mp3" },
+      { id:"balik-berek", name:"Balık Berek", farImage:"02-sofra-icin-optimize/turkmen-manti-1-karşı.png", frontImage:"02-sofra-icin-optimize/turkmen-manti-2-önde.png", topImage:"02-sofra-icin-optimize/turkmen-manti-3-ustten.png", menuCard:"turkmen-yemek-kartlari-zip-gorselleriyle/06-balik-berek.png", detailCard:"turkmen-yemek-kartlari-/06-balik-berek.png", narration:"seslendirme/balık berek.mp3" },
+      { id:"gutab", name:"Gutab", farImage:"02-sofra-icin-optimize/gutab-1-karşı.png", frontImage:"02-sofra-icin-optimize/gutab-2-önde.png", topImage:"02-sofra-icin-optimize/gutab-3-ustten.png", menuCard:"turkmen-yemek-kartlari-zip-gorselleriyle/07-gutab.png", detailCard:"turkmen-yemek-kartlari-/07-gutab.png", narration:"seslendirme/gutab.mp3" },
+      { id:"deve-dikeni-cayi", name:"Deve Dikeni Çayı", farImage:"02-sofra-icin-optimize/devedikeni-cayi-1-karşı.png", frontImage:"02-sofra-icin-optimize/devedikeni-cayi-2-önde.png", topImage:"02-sofra-icin-optimize/devedikeni-cayi-3-ustten.png", menuCard:"turkmen-yemek-kartlari-zip-gorselleriyle/08-deve-dikeni-cayi.png", detailCard:"turkmen-yemek-kartlari-/08-deve-dikeni-cayi.png", narration:"seslendirme/devedikeni çayı.mp3" },
+      { id:"kakmac-ve-garin", name:"Kakmaç ve Garin", farImage:"02-sofra-icin-optimize/etli-sebze-yemegi-1-karşı-v2.png", frontImage:"02-sofra-icin-optimize/etli-sebze-yemegi-2-önde-v2.png", topImage:"02-sofra-icin-optimize/etli-sebze-yemegi-3-ustten-v2.png", menuCard:"turkmen-yemek-kartlari-zip-gorselleriyle/09-kakmac-ve-garin.png", detailCard:"turkmen-yemek-kartlari-/09-kakmac-ve-garin.png", narration:"seslendirme/kakmaç.mp3" },
+      { id:"baklava", name:"Baklava", farImage:"02-sofra-icin-optimize/cevizli-tatli-1-karşı-v2.png", frontImage:"02-sofra-icin-optimize/cevizli-tatli-2-önde-v2.png", topImage:"02-sofra-icin-optimize/cevizli-tatli-3-ustten-v2.png", menuCard:"turkmen-yemek-kartlari-zip-gorselleriyle/10-baklava.png", detailCard:"turkmen-yemek-kartlari-/10-baklava.png", narration:"seslendirme/baklava.mp3" }
+    ];
+    const tableSlots = [
+      {x:"24%",y:"12%",scale:.96,view:"far"},{x:"50%",y:"2%",scale:.94,view:"far"},
+      {x:"76%",y:"12%",scale:.96,view:"far"},{x:"22%",y:"50%",scale:1.05,view:"front"},
+      {x:"50%",y:"62%",scale:1.05,view:"front"},{x:"78%",y:"50%",scale:1.05,view:"front"}
+    ];
+    const $ = (id) => document.getElementById(id);
+    const intro = $("intro"), game = $("game"), menuOverlay = $("menuOverlay"), detailOverlay = $("detailOverlay");
+    const introVideo = $("introVideo"), introVideoPlayButton = $("introVideoPlayButton"), skipIntroButton = $("skipIntroButton");
+    const foodGrid = $("foodGrid"), tableZone = $("tableZone"), progress = $("progress");
+    const music = $("music"), instructionAudio = $("instructionAudio"), narration = new Audio();
+    const served = new Set(), servedOrder = [];
+    let selectedId = null, capacityTimer = 0, musicEnabled = true;
+    let introState = "initial";
+    music.volume = .24;
+
+    function safePlay(audio, label) {
+      audio.play().catch((error) => console.warn(`${label} oynatılamadı:`, error.message));
+    }
+    function setIntroState(state) {
+      introState = state;
+      intro.classList.toggle("is-video-playing", state === "playing");
+      intro.classList.toggle("is-video-ready", state === "ready");
+    }
+    function startIntroVideo() {
+      setIntroState("playing");
+      introVideo.currentTime = 0;
+      music.currentTime = 0;
+      if (musicEnabled) setMusicEnabled(true);
+      introVideo.play().catch(() => showIntroReady());
+    }
+    function seekIntroToLastFrame() {
+      if (!Number.isFinite(introVideo.duration) || introVideo.duration <= 0) return;
+      const finalFrameTime = Math.max(0, introVideo.duration - .06);
+      if (typeof introVideo.fastSeek === "function") introVideo.fastSeek(finalFrameTime);
+      else introVideo.currentTime = finalFrameTime;
+    }
+    function showIntroReady() {
+      introVideo.pause();
+      seekIntroToLastFrame();
+      setIntroState("ready");
+    }
+    function startGame() {
+      introVideo.pause();
+      resetGame(); intro.classList.remove("is-active"); game.classList.add("is-active");
+      music.currentTime = 0;
+      if (musicEnabled) setMusicEnabled(true);
+      instructionAudio.currentTime = 0; instructionAudio.volume = 1; safePlay(instructionAudio, "Yönerge seslendirmesi");
+    }
+    function stopBackgroundMusic() {
+      music.pause();
+      music.muted = true;
+      music.defaultMuted = true;
+      music.volume = 0;
+      if (Number.isFinite(music.duration))
+        music.currentTime = 0;
+    }
+    function setMusicEnabled(enabled) {
+      musicEnabled = enabled;
+      const button = $("musicButton"), image = $("musicButtonImage");
+      if (musicEnabled) {
+        if (!music.getAttribute("src")) music.src = music.dataset.source;
+        music.muted = false;
+        music.defaultMuted = false;
+        music.volume = narration.paused && instructionAudio.paused ? .24 : .08;
+        safePlay(music, "Fon müziği");
+        image.src = "turkmen-oyun-butonlari/muzik-ac-butonu.png";
+        image.alt = "Müzik açık";
+        button.setAttribute("aria-label", "Fon müziğini kapat");
+      } else {
+        stopBackgroundMusic();
+        window.setTimeout(stopBackgroundMusic, 50);
+        window.setTimeout(stopBackgroundMusic, 250);
+        window.setTimeout(stopBackgroundMusic, 750);
+        image.src = "turkmen-oyun-butonlari/muzik-kapat-butonu.png";
+        image.alt = "Müzik kapalı";
+        button.setAttribute("aria-label", "Fon müziğini aç");
+      }
+    }
+    window.toggleTurkmenMusic = function(event) {
+      event?.preventDefault();
+      event?.stopPropagation();
+      setMusicEnabled(!musicEnabled);
+    };
+    function imageError(event) {
+      console.warn("Görsel yüklenemedi:", event.currentTarget.getAttribute("src"));
+      event.currentTarget.style.visibility = "hidden";
+    }
+    function setOverlay(element, open) {
+      element.classList.toggle("is-open", open);
+      element.setAttribute("aria-hidden", String(!open));
+    }
+    function renderProgress() {
+      progress.replaceChildren();
+      const label = document.createElement("span");
+      label.textContent = `Sofrada ${served.size}/${tableSlots.length}`;
+      progress.append(label);
+      foods.forEach((food) => {
+        const dot = document.createElement("span");
+        dot.className = `dot${served.has(food.id) ? " filled" : ""}`;
+        dot.title = food.name;
+        progress.append(dot);
+      });
+    }
+    function renderMenu() {
+      foodGrid.replaceChildren();
+      foods.forEach((food) => {
+        const button = document.createElement("button");
+        const isServed = served.has(food.id);
+        button.type = "button";
+        button.className = `menu-card${isServed ? " served" : ""}`;
+        button.disabled = isServed;
+        button.setAttribute("aria-label", isServed ? `${food.name} sofrada` : `${food.name} sofraya ekle`);
+        const image = document.createElement("img");
+        image.src = food.menuCard; image.alt = food.name; image.addEventListener("error", imageError);
+        const ribbon = document.createElement("span"); ribbon.className = "ribbon"; ribbon.textContent = "Sofrada";
+        button.append(image, ribbon);
+        button.addEventListener("click", () => serveFood(food.id));
+        foodGrid.append(button);
+      });
+    }
+    function renderTable() {
+      tableZone.replaceChildren();
+      servedOrder.forEach((id, slotIndex) => {
+        const food = foods.find((item) => item.id === id), slot = tableSlots[slotIndex];
+        const button = document.createElement("button");
+        button.type = "button"; button.className = "served-dish";
+        button.style.setProperty("--x", slot.x); button.style.setProperty("--y", slot.y); button.style.setProperty("--scale", slot.scale);
+        button.style.zIndex = String(100 + Math.round(parseFloat(slot.y)));
+        button.setAttribute("aria-label", `${food.name} ayrıntılarını aç`);
+        const image = document.createElement("img");
+        image.src = slot.view === "far" ? food.farImage : food.frontImage;
+        image.alt = `${food.name} – ${slot.view === "far" ? "karşı görünüş" : "ön görünüş"}`;
+        image.addEventListener("error", imageError);
+        button.append(image); button.addEventListener("click", () => openDetail(id)); tableZone.append(button);
+      });
+    }
+    function serveFood(id) {
+      if (served.has(id)) return;
+      if (served.size >= tableSlots.length) {
+        showCapacityMessage();
+        return;
+      }
+      served.add(id); servedOrder.push(id); renderTable(); renderProgress(); renderMenu(); setOverlay(menuOverlay, false);
+    }
+    function openDetail(id) {
+      const food = foods.find((item) => item.id === id);
+      selectedId = id;
+      $("detailCard").src = food.detailCard; $("detailCard").alt = `${food.name} tanıtım kartı`;
+      $("detailDish").src = food.topImage; $("detailDish").alt = food.name;
+      instructionAudio.pause(); instructionAudio.currentTime = 0;
+      narration.pause(); narration.currentTime = 0; narration.src = food.narration; narration.volume = 1;
+      music.volume = .08; safePlay(narration, `${food.name} seslendirmesi`); setOverlay(detailOverlay, true);
+    }
+    function closeDetail() {
+      setOverlay(detailOverlay, false); narration.pause(); narration.currentTime = 0; narration.removeAttribute("src"); narration.load();
+      music.volume = .24; selectedId = null;
+    }
+    function removeSelected() {
+      if (!selectedId) return;
+      served.delete(selectedId); servedOrder.splice(servedOrder.indexOf(selectedId), 1);
+      $("capacityMessage").classList.remove("show");
+      renderTable(); renderProgress(); renderMenu(); closeDetail();
+    }
+    function resetGame() {
+      served.clear(); servedOrder.length = 0; selectedId = null;
+      $("capacityMessage").classList.remove("show");
+      clearTimeout(capacityTimer);
+      closeDetail(); setOverlay(menuOverlay, false); renderTable(); renderMenu(); renderProgress();
+    }
+    function goHome() {
+      resetGame(); instructionAudio.pause(); instructionAudio.currentTime = 0; narration.pause(); narration.currentTime = 0;
+      music.pause(); music.currentTime = 0; game.classList.remove("is-active"); intro.classList.add("is-active");
+      showIntroReady();
+    }
+    function showCapacityMessage() {
+      $("capacityMessage").classList.add("show");
+      clearTimeout(capacityTimer);
+      capacityTimer = window.setTimeout(() => $("capacityMessage").classList.remove("show"), 2200);
+    }
+    function toggleFullscreen() {
+      const promise = document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.();
+      promise?.catch((error) => console.warn("Tam ekran değiştirilemedi:", error.message));
+    }
+    narration.addEventListener("ended", () => { music.volume = .24; });
+    narration.addEventListener("error", () => { console.warn("Yemek seslendirmesi yüklenemedi:", narration.src); music.volume = .24; });
+    instructionAudio.addEventListener("play", () => { music.volume = .08; });
+    instructionAudio.addEventListener("ended", () => { music.volume = .24; });
+    instructionAudio.addEventListener("error", () => { console.warn("Yönerge seslendirmesi yüklenemedi."); music.volume = .24; });
+    music.addEventListener("play", () => {
+      if (!musicEnabled)
+        stopBackgroundMusic();
+    });
+    [music, instructionAudio].forEach((audio) => audio.addEventListener("error", () => console.warn("Ses dosyası yüklenemedi:", audio.currentSrc)));
+    [$("detailCard"), $("detailDish")].forEach((image) => image.addEventListener("error", imageError));
+
+    introVideoPlayButton.addEventListener("click", startIntroVideo);
+    skipIntroButton.addEventListener("click", showIntroReady);
+    introVideo.addEventListener("ended", showIntroReady);
+    $("startButton").addEventListener("click", () => {
+      resetGame(); intro.classList.remove("is-active"); game.classList.add("is-active");
+      music.currentTime = 0;
+      if (musicEnabled) setMusicEnabled(true);
+      instructionAudio.currentTime = 0; instructionAudio.volume = 1; safePlay(instructionAudio, "Yönerge seslendirmesi");
+    });
+    $("menuButton").addEventListener("click", () => setOverlay(menuOverlay, true));
+    $("closeMenu").addEventListener("click", () => setOverlay(menuOverlay, false));
+    $("closeDetail").addEventListener("click", closeDetail);
+    $("removeButton").addEventListener("click", removeSelected);
+    $("homeButton").addEventListener("click", goHome);
+    $("fullscreenButton").addEventListener("click", toggleFullscreen);
+    $("finishGameButton").addEventListener("click", goHome);
+    menuOverlay.addEventListener("click", (event) => { if (event.target === menuOverlay) setOverlay(menuOverlay, false); });
+    detailOverlay.addEventListener("click", (event) => { if (event.target === detailOverlay) closeDetail(); });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (detailOverlay.classList.contains("is-open")) closeDetail();
+      else if (menuOverlay.classList.contains("is-open")) setOverlay(menuOverlay, false);
+    });
+    renderMenu(); renderProgress();
+  </script>
+</body>
+</html>
